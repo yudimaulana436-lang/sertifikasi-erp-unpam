@@ -160,8 +160,9 @@ async function pesertaKeys(examId,nim,nama,kelas){const base=`${examId}|${String
 /* ===================== BERANDA / ROUTER ===================== */
 function route(){
   const h=location.hash.replace('#','');
-  document.body.className=h==='dosen'?'dos':h==='mahasiswa'?'mhs':'';
+  document.body.className=(h==='dosen'||h==='dosen-reset')?'dos':h==='mahasiswa'?'mhs':'';
   if(h==='dosen')return dosenInit();
+  if(h==='dosen-reset')return dosenReset();
   if(h==='mahasiswa')return mhsInit();
   $('#root').innerHTML=`<div class="home"><div class="w"><h1>📝 CBT Ujian Online</h1><p class="sub">Universitas Pamulang</p>
    <a href="#mahasiswa">🎓 Mahasiswa<small>Kerjakan ujian</small></a>
@@ -182,8 +183,8 @@ function dosenInit(){
     <p class="mute" style="font-size:12px">Punya cadangan data? <a href="#" onclick="document.getElementById('imp-all').click();return false">Pulihkan dari file</a><input id="imp-all" type="file" accept=".json" class="hidden" onchange="restoreAll(this)"></p></div></div>`;
   }else if(sessionStorage.cbt_ok!=='1'){
     $('#root').innerHTML=`<div class="dlogin"><div class="lbox"><h2>📝 Portal Dosen</h2>
-    <label>Email dosen</label><input id="l-e" type="email" placeholder="${esc(D.account.email)}"><label>Password</label><input id="l-p" type="password" onkeydown="if(event.key==='Enter')dosenLogin()">
-    <p><button style="width:100%" onclick="dosenLogin()">Masuk</button></p><p><a href="#">← Beranda</a></p></div></div>`;
+    <label>Email dosen</label><input id="l-e" type="email" placeholder="email yang didaftarkan"><label>Password</label><input id="l-p" type="password" onkeydown="if(event.key==='Enter')dosenLogin()">
+    <p><button style="width:100%" onclick="dosenLogin()">Masuk</button></p><p><a href="#dosen-reset">Lupa password?</a> · <a href="#">← Beranda</a></p></div></div>`;
   }else dosenShell();
 }
 function dosenReg(){const n=$('#a-n').value.trim(),e=$('#a-e').value.trim().toLowerCase(),p=$('#a-p').value;
@@ -191,6 +192,19 @@ function dosenReg(){const n=$('#a-n').value.trim(),e=$('#a-e').value.trim().toLo
   const salt=uid();D.account={name:n,email:e,salt,hash:h53(salt+p)};saveD();sessionStorage.cbt_ok='1';dosenInit()}
 function dosenLogin(){const e=$('#l-e').value.trim().toLowerCase(),p=$('#l-p').value;
   if(e!==D.account.email||h53(D.account.salt+p)!==D.account.hash)return toast('Email atau password salah');sessionStorage.cbt_ok='1';dosenInit()}
+function dosenReset(){
+  if(!D.account){location.hash='dosen';return}
+  $('#root').innerHTML=`<div class="dlogin"><div class="lbox"><h2>🔑 Atur Ulang Password</h2><p class="mute">Masukkan email dosen yang terdaftar, lalu buat password baru. Soal, peserta, dan hasil ujian tetap aman.</p>
+  <label>Email dosen terdaftar</label><input id="r-e" type="email"><label>Password baru (min. 6 karakter)</label><input id="r-p" type="password"><label>Ulangi password baru</label><input id="r-p2" type="password" onkeydown="if(event.key==='Enter')doReset()">
+  <p><button style="width:100%" onclick="doReset()">Simpan Password Baru</button></p>
+  <p class="mute" style="font-size:12px">Email lupa juga? <a href="#" onclick="hardReset();return false">Hapus akun &amp; semua data, mulai dari nol</a></p>
+  <p><a href="#dosen">← Kembali ke login</a></p></div></div>`}
+function doReset(){const e=$('#r-e').value.trim().toLowerCase(),p=$('#r-p').value,p2=$('#r-p2').value;
+  if(e!==D.account.email)return toast('Email tidak cocok dengan akun terdaftar');
+  if(p.length<6)return toast('Password minimal 6 karakter');if(p!==p2)return toast('Ulangi password tidak sama');
+  D.account.salt=uid();D.account.hash=h53(D.account.salt+p);saveD();sessionStorage.cbt_ok='1';toast('Password diganti');location.hash='dosen'}
+function hardReset(){if(!confirm('Semua soal, peserta, dan hasil di browser ini akan DIHAPUS permanen. Pastikan sudah punya file cadangan. Lanjutkan?'))return;
+  D={account:null,exams:[],hasil:[],roster:[]};saveD();sessionStorage.removeItem('cbt_ok');location.hash='dosen';route()}
 function dosenOut(){sessionStorage.removeItem('cbt_ok');location.hash='';route()}
 function nav(p,id){dosenPage=p;editId=id||null;dosenShell()}
 function dosenShell(){
