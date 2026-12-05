@@ -339,7 +339,7 @@ const persenOf=r=>matScores(r).akhir;
 function pending(r){const e=exOf(r);return !!e&&e.soal.some(q=>q.tipe!=='pg'&&(r.jawaban[q.id]||'').trim()&&(r.skor||{})[q.id]==null)}
 /* ATURAN: nilai >= minimal -> Sertifikat Kompetensi Dasar; di bawah minimal -> hanya ujian ERP yang dapat Sertifikat Peserta Pelatihan; selainnya hanya pengumpulan nilai */
 function sertOf(r){const e=exOf(r);if(!e)return{k:'none',label:'-'};if(pending(r))return{k:'tunggu',label:'Menunggu penilaian esai'};
-  if(persenOf(r)>=e.passing)return{k:'kompetensi',label:'Sertifikat Kompetensi Dasar'};if(e.erp)return{k:'peserta',label:'Sertifikat Peserta Pelatihan'};return{k:'none',label:'Pengumpulan nilai saja (tanpa sertifikat)'}}
+  if(persenOf(r)>=e.passing&&matScores(r).nilai.every(n=>n===null||n>=e.passing))return{k:'kompetensi',label:'Sertifikat Kompetensi Dasar'};if(e.erp)return{k:'peserta',label:'Sertifikat Peserta Pelatihan'};return{k:'none',label:'Pengumpulan nilai saja (tanpa sertifikat)'}}
 function pgHasil(){
   if(!hasilEx||!D.exams.find(e=>e.id===hasilEx))hasilEx=(D.exams[0]||{}).id||'';
   const rs=D.hasil.filter(r=>r.examId===hasilEx).sort((a,b)=>a.nim.localeCompare(b.nim)),ex=D.exams.find(e=>e.id===hasilEx);
@@ -403,7 +403,7 @@ function tplNilai(c){const p=Math.round(c.persen);
   return `<section class="tp"><img src="${tplUrl('nilai-pelatihan.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
   ${tx(478,665,esc(String(c.nama||'').toUpperCase()),34,{l:1})}${tx(476,710,n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',33,{l:1,c:'#701a6a'})}
   ${[1035,1088,1141,1188,1235,1284].map((y,i)=>{const n=(c.mat||[])[i];return n==null?'':tx(1044,y,Math.round(n),30,{w:600})+tx(1232,y,n>=(c.passing||75)?'K':'BK',30,{w:600})}).join('')}
-  ${tx(1044,1337,p,36)}${tx(1232,1337,c.persen>=(c.passing||75)?'K':'BK',36)}</section>`}
+  ${tx(1044,1337,p,36)}${tx(1232,1337,c.komp?'K':'BK',36)}</section>`}
 function certSec(c){return (c.komp?certGeneric(c):tplCert(c))+tplNilai(c)}
 function certPage(r,idx){return certSec(certData(r,idx))}
 function certDoc(secs){return `<!doctype html><html><head><meta charset="utf-8"><title>Sertifikat</title><style>@page{margin:0}@page port{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}.tp{position:relative;width:210mm;height:297mm;page-break-after:always;page:port;overflow:hidden}.land{page:land}*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;color:#1c2333}.c{width:297mm;height:209mm;page-break-after:always;padding:10mm}.in{border:6px double #2f5be7;width:100%;height:100%;text-align:center;padding:12mm 16mm;position:relative}.inst{font-size:20px;font-weight:bold;min-height:26px}h1{font-size:34px;letter-spacing:3px;margin:8px 0;color:#2f5be7}h2{font-size:36px;margin:6px 0;border-bottom:2px solid #333;display:inline-block;padding:0 30px}.no{font-size:13px;color:#555;margin-bottom:12px}.isi{font-size:18px;max-width:200mm;margin:14px auto}.ttd{position:absolute;right:22mm;bottom:14mm;text-align:center;font-size:15px}</style></head><body>${secs.join('')}</body></html>`}
