@@ -141,11 +141,11 @@ const colIdx=(head,aliases)=>head.findIndex(h=>aliases.includes(h));
 const cell=(r,i)=>i<0?'':String(r[i]??'').trim();
 function rowsToSoal(rows){const head=(rows[0]||[]).map(h=>String(h).trim().toLowerCase());
   const I={tipe:colIdx(head,['tipe','jenis','jenis soal']),teks:colIdx(head,['pertanyaan','soal','teks soal']),kasus:colIdx(head,['kasus','skenario','teks kasus']),
-    o:['a','b','c','d','e'].map(l=>colIdx(head,[l,'opsi '+l,'pilihan '+l])),kunci:colIdx(head,['kunci','kunci jawaban','jawaban benar']),poin:colIdx(head,['poin','skor','bobot']),rubrik:colIdx(head,['rubrik','pembahasan','rubrik penilaian'])};
+    o:['a','b','c','d','e'].map(l=>colIdx(head,[l,'opsi '+l,'pilihan '+l])),kunci:colIdx(head,['kunci','kunci jawaban','jawaban benar']),poin:colIdx(head,['poin','skor','bobot']),rubrik:colIdx(head,['rubrik','pembahasan','rubrik penilaian']),materi:colIdx(head,['materi','no materi','materi ke','bab'])};
   if(I.tipe<0||I.teks<0)throw new Error('Kolom "Tipe" dan "Pertanyaan" wajib ada pada baris pertama (gunakan template)');
   const out=[],err=[];rows.slice(1).forEach((r,n)=>{const line=n+2,tp=cell(r,I.tipe).toLowerCase();let tipe=/pilihan|^pg$|multiple/.test(tp)?'pg':/teori|esai|essay|uraian/.test(tp)?'teori':/problem/.test(tp)?'problem':/kasus|case/.test(tp)?'kasus':'';
     const teks=cell(r,I.teks);if(!teks&&!tp)return;if(!tipe)return err.push(`Baris ${line}: tipe "${tp}" tidak dikenal (pg / teori / problem / kasus)`);if(!teks)return err.push(`Baris ${line}: pertanyaan kosong`);
-    const poin=parseFloat(String(cell(r,I.poin)).replace(',','.'))||1;const q={id:uid(),tipe,teks,kasus:tipe==='kasus'?cell(r,I.kasus):'',opsi:[],kunci:-1,rubrik:'',poin};
+    const poin=parseFloat(String(cell(r,I.poin)).replace(',','.'))||1;const mt=parseInt(String(cell(r,I.materi)).replace(/\D/g,''))||0;if(mt&&(mt<1||mt>6))return err.push(`Baris ${line}: Materi harus 1–6`);const q={id:uid(),tipe,teks,kasus:tipe==='kasus'?cell(r,I.kasus):'',opsi:[],kunci:-1,rubrik:'',poin,materi:mt};
     if(tipe==='pg'){const raw=I.o.map(i=>cell(r,i)),k=cell(r,I.kunci).toUpperCase().replace(/[^A-E]/g,'')[0]||(/^[1-5]$/.test(cell(r,I.kunci))?'ABCDE'[+cell(r,I.kunci)-1]:'');
       const ki='ABCDE'.indexOf(k);if(ki<0||!raw[ki])return err.push(`Baris ${line}: kunci jawaban (A–E) tidak valid / menunjuk opsi kosong`);
       raw.forEach((o,i)=>{if(o){if(i===ki)q.kunci=q.opsi.length;q.opsi.push(o)}});if(q.opsi.length<2)return err.push(`Baris ${line}: minimal 2 pilihan`)}
@@ -238,7 +238,7 @@ function pgEdit(){const e=getEx();if(!e)return nav('exams');
   <label><input type="checkbox" id="e-ac" style="width:auto" ${e.acak?'checked':''}> Acak urutan soal tiap mahasiswa</label>
   <p><button onclick="saveEx()">Simpan Pengaturan</button></p></div>
   <div class="flex"><h2 class="sp">Soal (${e.soal.length})</h2><button class="g" onclick="tplSoal()">⬇ Template Excel</button><button class="g" onclick="$('#up-soal').click()">⬆ Unggah Soal (Excel/CSV)</button><input id="up-soal" type="file" accept=".xlsx,.csv,.txt" class="hidden" onchange="impSoal(this)"><button onclick="qForm()">+ Tambah Soal</button></div><div id="qf"></div>
-  ${e.soal.map((q,i)=>`<div class="q"><div class="flex"><b>${i+1}.</b><span class="tag">${TIPE[q.tipe]}</span><span class="mute">${q.poin} poin</span><span class="sp"></span>
+  ${e.soal.map((q,i)=>`<div class="q"><div class="flex"><b>${i+1}.</b><span class="tag">${TIPE[q.tipe]}</span><span class="mute">${q.poin} poin</span>${q.materi?`<span class="tag">Materi ${q.materi}</span>`:''}</span>
    <button class="g" onclick="qForm('${q.id}')">Ubah</button><button class="g" onclick="mvQ('${q.id}',-1)">↑</button><button class="g" onclick="mvQ('${q.id}',1)">↓</button><button class="r" onclick="delQ('${q.id}')">Hapus</button></div>
    ${q.kasus?`<div class="pre" style="margin:8px 0"><b>Kasus:</b> ${esc(q.kasus)}</div>`:''}<div style="white-space:pre-wrap;margin-top:6px">${esc(q.teks)}</div>
    ${q.tipe==='pg'?`<ol type="A">${q.opsi.map((o,k)=>`<li ${k===q.kunci?'style="color:var(--ok);font-weight:700"':''}>${esc(o)}</li>`).join('')}</ol>`:(q.rubrik?`<div class="mute">Rubrik: ${esc(q.rubrik)}</div>`:'')}</div>`).join('')}`;
@@ -249,7 +249,7 @@ function saveEx(){const e=getEx();Object.assign(e,{title:$('#e-t').value.trim()|
 function qForm(id){const e=getEx();const q=e.soal.find(x=>x.id===id)||{tipe:'pg',teks:'',kasus:'',opsi:['','','',''],kunci:0,rubrik:'',poin:1};
   while(q.opsi.length<5)q.opsi.push('');
   $('#qf').innerHTML=`<div class="card"><h3>${id?'Ubah':'Tambah'} Soal</h3>
-  <div class="row"><div><label>Tipe</label><select id="q-t" onchange="qType()">${Object.entries(TIPE).map(([k,v])=>`<option value="${k}" ${q.tipe===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label>Poin</label><input id="q-p" type="number" step="0.5" value="${q.poin}"></div></div>
+  <div class="row"><div><label>Tipe</label><select id="q-t" onchange="qType()">${Object.entries(TIPE).map(([k,v])=>`<option value="${k}" ${q.tipe===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label>Poin</label><input id="q-p" type="number" step="0.5" value="${q.poin}"></div><div><label>Materi (Daftar Nilai)</label><select id="q-m"><option value="0">Otomatis (urut soal)</option>${MATERI.map((m,i)=>`<option value="${i+1}" ${q.materi===i+1?'selected':''}>${i+1}. ${esc(m)}</option>`).join('')}</select></div></div>
   <div id="q-kw"><label>Teks kasus / skenario</label><textarea id="q-k">${esc(q.kasus)}</textarea></div>
   <label>Pertanyaan</label><textarea id="q-x">${esc(q.teks)}</textarea>
   <div id="q-pg"><label>Pilihan jawaban (pilih bulat untuk kunci)</label>${[0,1,2,3,4].map(i=>`<div class="flex" style="margin-bottom:6px"><input type="radio" name="kunci" value="${i}" style="width:auto" ${q.kunci===i?'checked':''}><b>${'ABCDE'[i]}</b><input class="opt-i" value="${esc(q.opsi[i])}"></div>`).join('')}</div>
@@ -260,19 +260,19 @@ function saveQ(id){const e=getEx(),t=$('#q-t').value,teks=$('#q-x').value.trim()
   const raw=[...document.querySelectorAll('.opt-i')].map(i=>i.value.trim()),sel=+(document.querySelector('input[name=kunci]:checked')||{value:0}).value;
   const opsi=[];let kunci=-1;raw.forEach((o,i)=>{if(o){if(i===sel)kunci=opsi.length;opsi.push(o)}});
   if(t==='pg'){if(opsi.length<2)return toast('Minimal 2 pilihan');if(kunci<0)return toast('Kunci harus pada pilihan yang terisi')}
-  const q={id:id||uid(),tipe:t,teks,kasus:t==='kasus'?$('#q-k').value:'',opsi:t==='pg'?opsi:[],kunci:t==='pg'?kunci:-1,rubrik:t==='pg'?'':$('#q-r').value,poin:Math.max(0,+$('#q-p').value||1)};
+  const q={id:id||uid(),tipe:t,teks,kasus:t==='kasus'?$('#q-k').value:'',opsi:t==='pg'?opsi:[],kunci:t==='pg'?kunci:-1,rubrik:t==='pg'?'':$('#q-r').value,poin:Math.max(0,+$('#q-p').value||1),materi:+$('#q-m').value||0};
   const i=e.soal.findIndex(x=>x.id===id);i>=0?e.soal[i]=q:e.soal.push(q);saveD();dosenShell()}
 function delQ(id){const e=getEx();if(confirm('Hapus soal?')){e.soal=e.soal.filter(q=>q.id!==id);saveD();dosenShell()}}
 function mvQ(id,d){const e=getEx(),i=e.soal.findIndex(q=>q.id===id),j=i+d;if(j<0||j>=e.soal.length)return;[e.soal[i],e.soal[j]]=[e.soal[j],e.soal[i]];saveD();dosenShell()}
 
 /* ---- unggah soal ---- */
 function tplSoal(){downloadBlob('template-soal.xlsx',writeXlsx([{name:'Soal',rows:[
-  ['Tipe','Pertanyaan','Kasus','A','B','C','D','E','Kunci','Poin','Rubrik'],
-  ['pg','Modul ERP yang mengelola persediaan barang adalah ...','','Inventory','Finance','HRM','CRM','','A',5,''],
-  ['teori','Jelaskan fungsi sistem ERP dalam perusahaan.','','','','','','','',10,'Definisi (4), fungsi integrasi (6)'],
-  ['problem','Rancang alur proses pemesanan barang sampai pembayaran.','','','','','','','',15,'Alur lengkap (10), alasan (5)'],
-  ['kasus','Analisis masalah dan usulkan solusi.','Perusahaan X memiliki data stok yang tidak sinkron antar cabang...','','','','','','',20,'Identifikasi (10), solusi (10)']]},
-  {name:'Petunjuk',rows:[['Petunjuk'],['Tipe: pg / teori / problem / kasus'],['Untuk pg: isi kolom A–E (minimal 2) dan Kunci (huruf A–E).'],['Kolom Kasus hanya dipakai tipe kasus. Rubrik hanya terlihat dosen.'],['Hapus baris contoh sebelum mengunggah soal Anda.']]}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+  ['Tipe','Pertanyaan','Kasus','A','B','C','D','E','Kunci','Poin','Rubrik','Materi'],
+  ['pg','Modul ERP yang mengelola persediaan barang adalah ...','','Inventory','Finance','HRM','CRM','','A',5,'',4],
+  ['teori','Jelaskan fungsi sistem ERP dalam perusahaan.','','','','','','','',10,'Definisi (4), fungsi integrasi (6)',1],
+  ['problem','Rancang alur proses pemesanan barang sampai pembayaran.','','','','','','','',15,'Alur lengkap (10), alasan (5)',3],
+  ['kasus','Analisis masalah dan usulkan solusi.','Perusahaan X memiliki data stok yang tidak sinkron antar cabang...','','','','','','',20,'Identifikasi (10), solusi (10)',6]]},
+  {name:'Petunjuk',rows:[['Petunjuk'],['Tipe: pg / teori / problem / kasus'],['Untuk pg: isi kolom A–E (minimal 2) dan Kunci (huruf A–E).'],['Kolom Kasus hanya dipakai tipe kasus. Rubrik hanya terlihat dosen.'],['Kolom Materi (opsional, angka 1–6) menentukan soal masuk materi mana di Daftar Nilai: 1 Pengenalan Odoo, 2 Manufacturing, 3 BoM & Work Order, 4 Inventory & Purchase, 5 Ritel (POS), 6 Integrasi/Praktikum/Studi Kasus. Jika kosong, soal dibagi otomatis menurut urutan.'],['Hapus baris contoh sebelum mengunggah soal Anda.']]}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 async function impSoal(inp){const f=inp.files[0];inp.value='';if(!f)return;try{const rows=await readTable(f),{soal,err}=rowsToSoal(rows);
   if(!soal.length)return toast(err[0]||'Tidak ada soal yang terbaca');const e=getEx();
   if(!confirm(`${soal.length} soal terbaca${err.length?`, ${err.length} baris dilewati:\n- `+err.slice(0,5).join('\n- '):''}.\n\nTambahkan ke ujian ini?`))return;
@@ -326,8 +326,16 @@ async function dlData(){const ex=[];for(const e of D.exams.filter(e=>e.soal.leng
 let hasilEx='',hasilOpen=null;
 const exOf=r=>D.exams.find(x=>x.id===r.examId);
 const maxPoin=e=>e.soal.reduce((t,q)=>t+q.poin,0);
-function nilaiOf(r){const e=exOf(r);if(!e)return 0;let t=0;e.soal.forEach(q=>{const a=r.jawaban[q.id];if(q.tipe==='pg'){if(a!==undefined&&a!==''&&+a===q.kunci)t+=q.poin}else t+=+((r.skor||{})[q.id]||0)});return Math.round(t*100)/100}
-const persenOf=r=>{const e=exOf(r),m=e?maxPoin(e):0;return m?Math.round(nilaiOf(r)/m*1000)/10:0};
+const MATERI=['Pengenalan Odoo dan Konfigurasi Dasar','Modul Manufacturing (Produksi)','Bill of Materials (BoM) dan Work Order','Modul Inventory dan Purchase','Modul Ritel (Point of Sale)','Integrasi, Praktikum, dan Studi Kasus'],BOBOT=[10,25,15,15,25,15];
+function skorQ(r,q){const a=r.jawaban[q.id];return q.tipe==='pg'?(a!==undefined&&a!==''&&+a===q.kunci?q.poin:0):+((r.skor||{})[q.id]||0)}
+function nilaiOf(r){const e=exOf(r);if(!e)return 0;let t=0;e.soal.forEach(q=>t+=skorQ(r,q));return Math.round(t*100)/100}
+/* materi tiap soal: pakai tag Materi (1-6) bila ada; bila tidak ada, soal dibagi berurutan menurut bobot materi */
+function matIdx(e){const tagged=e.soal.some(q=>q.materi>=1&&q.materi<=6),tot=maxPoin(e)||1;let cum=0;const lim=BOBOT.map((b,i)=>BOBOT.slice(0,i+1).reduce((x,y)=>x+y,0));
+  return e.soal.map(q=>{if(tagged)return q.materi>=1&&q.materi<=6?q.materi-1:5;const mid=(cum+q.poin/2)/tot*100;cum+=q.poin;const i=lim.findIndex(l=>mid<=l);return i<0?5:i})}
+function matScores(r){const e=exOf(r);if(!e)return{nilai:Array(6).fill(null),akhir:0};const ix=matIdx(e),got=Array(6).fill(0),mx=Array(6).fill(0);
+  e.soal.forEach((q,k)=>{mx[ix[k]]+=q.poin;got[ix[k]]+=skorQ(r,q)});const nilai=mx.map((m,i)=>m?Math.round(got[i]/m*1000)/10:null);
+  let w=0,b=0;nilai.forEach((n,i)=>{if(n!==null){w+=n*BOBOT[i];b+=BOBOT[i]}});return{nilai,akhir:b?Math.round(w/b*10)/10:0}}
+const persenOf=r=>matScores(r).akhir;
 function pending(r){const e=exOf(r);return !!e&&e.soal.some(q=>q.tipe!=='pg'&&(r.jawaban[q.id]||'').trim()&&(r.skor||{})[q.id]==null)}
 /* ATURAN: nilai >= minimal -> Sertifikat Kompetensi Dasar; di bawah minimal -> hanya ujian ERP yang dapat Sertifikat Peserta Pelatihan; selainnya hanya pengumpulan nilai */
 function sertOf(r){const e=exOf(r);if(!e)return{k:'none',label:'-'};if(pending(r))return{k:'tunggu',label:'Menunggu penilaian esai'};
@@ -371,14 +379,14 @@ function impCodes(text){let n=0,bad=0,reg=0;String(text).split(/[\s"',;<>]+/).fi
   saveD();toast(`${n} hasil diimpor${reg?`, ${reg} ditolak (tidak terdaftar)`:''}${bad?`, ${bad} kode tidak valid`:''}`);pgHasil()}
 function impFiles(inp){[...inp.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{let t=rd.result;try{const j=JSON.parse(t);if(j&&j.kode_hasil)t=j.kode_hasil}catch{}impCodes(t)};rd.readAsText(f)})}
 function rowsFor(e){const rs=D.hasil.filter(r=>r.examId===e.id).sort((a,b)=>a.nim.localeCompare(b.nim));
-  return [['No','NIM','Nama','Email','Mata Kuliah','Kelas','Ujian','Status','Pelanggaran','Skor','Skor Maks','Nilai (%)','Hasil'],...rs.map((r,i)=>[i+1,r.nim,r.nama,r.email||'',e.matkul,r.kelas||'',e.title,r.status,r.pelanggaran.length,nilaiOf(r),maxPoin(e),persenOf(r),sertOf(r).label])]}
+  return [['No','NIM','Nama','Email','Mata Kuliah','Kelas','Ujian','Status','Pelanggaran','Skor','Skor Maks','Nilai (%)','Hasil',...MATERI.map((m,i)=>`M${i+1} ${m} (${BOBOT[i]}%)`)],...rs.map((r,i)=>[i+1,r.nim,r.nama,r.email||'',e.matkul,r.kelas||'',e.title,r.status,r.pelanggaran.length,nilaiOf(r),maxPoin(e),persenOf(r),sertOf(r).label,...matScores(r).nilai.map(n=>n===null?'':n)])]}
 function xlsExam(id){const e=D.exams.find(x=>x.id===id);if(!e)return;if(!D.hasil.some(r=>r.examId===id))return toast('Belum ada hasil untuk ujian ini');
   downloadBlob(`nilai-${(e.matkul||'MK').replace(/\W+/g,'_')}-${e.title.replace(/\W+/g,'_')}.xlsx`,writeXlsx([{name:(e.matkul||'MK')+' - '+e.title,rows:rowsFor(e)}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 function xlsHasil(all){const list=all?D.exams.filter(e=>D.hasil.some(r=>r.examId===e.id)):[D.exams.find(e=>e.id===hasilEx)];if(!list.length)return;
   downloadBlob(all?'nilai-semua-matakuliah.xlsx':`nilai-${(list[0].matkul||list[0].title).replace(/\W+/g,'_')}.xlsx`,writeXlsx(list.map(e=>({name:`${e.matkul||'MK'} - ${e.title}`,rows:rowsFor(e)}))),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 function printAllCerts(){printCerts(D.hasil.filter(r=>r.examId===hasilEx&&['kompetensi','peserta'].includes(sertOf(r).k)).sort((a,b)=>a.nim.localeCompare(b.nim)))}
 function noUrut(r){const l=D.hasil.filter(x=>x.examId===r.examId).sort((a,b)=>(a.selesai||0)-(b.selesai||0)||String(a.nim).localeCompare(String(b.nim)));return l.findIndex(x=>x.nim===r.nim)+1}
-function certData(r,idx){idx=noUrut(r)||idx;const e=exOf(r);return{nama:r.nama,nim:r.nim,kelas:r.kelas||'',matkul:e.matkul,title:e.title,instansi:e.instansi||'',passing:e.passing,persen:persenOf(r),komp:sertOf(r).k==='kompetensi',selesai:r.selesai,dosen:D.account.name,n3:String(idx).padStart(3,'0'),no:`CBT/${new Date(r.selesai).getFullYear()}/${String(idx).padStart(3,'0')}/${r.nim}`}}
+function certData(r,idx){idx=noUrut(r)||idx;const e=exOf(r);return{nama:r.nama,nim:r.nim,kelas:r.kelas||'',matkul:e.matkul,title:e.title,instansi:e.instansi||'',passing:e.passing,persen:persenOf(r),mat:matScores(r).nilai,komp:sertOf(r).k==='kompetensi',selesai:r.selesai,dosen:D.account.name,n3:String(idx).padStart(3,'0'),no:`CBT/${new Date(r.selesai).getFullYear()}/${String(idx).padStart(3,'0')}/${r.nim}`}}
 function certGeneric(c){const tgl=new Date(c.selesai).toLocaleDateString('id-ID',{dateStyle:'long'});
   return `<section class="c land"><div class="in"><div class="inst">${esc(c.instansi)}</div><h1>${c.komp?'SERTIFIKAT KOMPETENSI DASAR':'SERTIFIKAT PESERTA PELATIHAN'}</h1><div class="no">Nomor: ${esc(c.no)}</div>
   <p>Diberikan kepada</p><h2>${esc(c.nama)}</h2><p>NIM ${esc(c.nim)}</p>
@@ -394,6 +402,7 @@ function tplCert(c){const nm=String(c.nama||'').toUpperCase(),fs=nm.length>34?40
 function tplNilai(c){const p=Math.round(c.persen);
   return `<section class="tp"><img src="${tplUrl('nilai-pelatihan.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
   ${tx(478,665,esc(String(c.nama||'').toUpperCase()),34,{l:1})}${tx(476,710,n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',33,{l:1,c:'#701a6a'})}
+  ${[1035,1088,1141,1188,1235,1284].map((y,i)=>{const n=(c.mat||[])[i];return n==null?'':tx(1044,y,Math.round(n),30,{w:600})+tx(1232,y,n>=(c.passing||75)?'K':'BK',30,{w:600})}).join('')}
   ${tx(1044,1337,p,36)}${tx(1232,1337,c.persen>=(c.passing||75)?'K':'BK',36)}</section>`}
 function certSec(c){return (c.komp?certGeneric(c):tplCert(c))+tplNilai(c)}
 function certPage(r,idx){return certSec(certData(r,idx))}
