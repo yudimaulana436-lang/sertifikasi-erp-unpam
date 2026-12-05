@@ -179,31 +179,31 @@ let dosenPage='exams',editId=null;
 function dosenInit(){
   if(!D.account){
     $('#root').innerHTML=`<div class="dlogin"><div class="lbox"><h2>📝 Portal Dosen</h2><p class="mute">Buat akun dosen (disimpan di browser ini).</p>
-    <label>Nama lengkap</label><input id="a-n"><label>Email dosen (tujuan hasil ujian)</label><input id="a-e" type="email"><label>Password (min. 6 karakter)</label><input id="a-p" type="password">
+    <label>Nama lengkap</label><input id="a-n"><label>Email dosen (tujuan hasil ujian)</label><input id="a-e" type="email"><label>Kata sandi (minimal 6 karakter)</label><input id="a-p" type="password">
     <p><button style="width:100%" onclick="dosenReg()">Buat Akun & Masuk</button></p>
     <p class="mute" style="font-size:12px">Punya cadangan data? <a href="#" onclick="document.getElementById('imp-all').click();return false">Pulihkan dari file</a><input id="imp-all" type="file" accept=".json" class="hidden" onchange="restoreAll(this)"></p></div></div>`;
   }else if(sessionStorage.cbt_ok!=='1'){
     $('#root').innerHTML=`<div class="dlogin"><div class="lbox"><h2>📝 Portal Dosen</h2>
-    <label>Email dosen</label><input id="l-e" type="email" placeholder="email yang didaftarkan"><label>Password</label><input id="l-p" type="password" onkeydown="if(event.key==='Enter')dosenLogin()">
-    <p><button style="width:100%" onclick="dosenLogin()">Masuk</button></p><p><a href="#dosen-reset">Lupa password?</a> · <a href="#">← Beranda</a></p></div></div>`;
+    <label>Email dosen</label><input id="l-e" type="email" placeholder="email yang didaftarkan"><label>Kata sandi</label><input id="l-p" type="password" onkeydown="if(event.key==='Enter')dosenLogin()">
+    <p><button style="width:100%" onclick="dosenLogin()">Masuk</button></p><p><a href="#dosen-reset">Lupa kata sandi?</a> · <a href="#">← Beranda</a></p></div></div>`;
   }else dosenShell();
 }
 function dosenReg(){const n=$('#a-n').value.trim(),e=$('#a-e').value.trim().toLowerCase(),p=$('#a-p').value;
-  if(!n)return toast('Nama wajib diisi');if(!EMAIL_RE.test(e))return toast('Email tidak valid');if(p.length<6)return toast('Password minimal 6 karakter');
+  if(!n)return toast('Nama wajib diisi');if(!EMAIL_RE.test(e))return toast('Email tidak valid');if(p.length<6)return toast('Kata sandi minimal 6 karakter');
   const salt=uid();D.account={name:n,email:e,salt,hash:h53(salt+p)};saveD();sessionStorage.cbt_ok='1';dosenInit()}
 function dosenLogin(){const e=$('#l-e').value.trim().toLowerCase(),p=$('#l-p').value;
-  if(e!==D.account.email||h53(D.account.salt+p)!==D.account.hash)return toast('Email atau password salah');sessionStorage.cbt_ok='1';dosenInit()}
+  if(e!==D.account.email||h53(D.account.salt+p)!==D.account.hash)return toast('Email atau kata sandi salah');sessionStorage.cbt_ok='1';dosenInit()}
 function dosenReset(){
   if(!D.account){location.hash='dosen';return}
-  $('#root').innerHTML=`<div class="dlogin"><div class="lbox"><h2>🔑 Atur Ulang Password</h2><p class="mute">Masukkan email dosen yang terdaftar, lalu buat password baru. Soal, peserta, dan hasil ujian tetap aman.</p>
-  <label>Email dosen terdaftar</label><input id="r-e" type="email"><label>Password baru (min. 6 karakter)</label><input id="r-p" type="password"><label>Ulangi password baru</label><input id="r-p2" type="password" onkeydown="if(event.key==='Enter')doReset()">
+  $('#root').innerHTML=`<div class="dlogin"><div class="lbox"><h2>🔑 Atur Ulang Kata Sandi</h2><p class="mute">Masukkan email dosen yang terdaftar, lalu buat kata sandi baru. Soal, peserta, dan hasil ujian tetap aman.</p>
+  <label>Email dosen terdaftar</label><input id="r-e" type="email"><label>Kata sandi baru (minimal 6 karakter)</label><input id="r-p" type="password"><label>Ulangi kata sandi baru</label><input id="r-p2" type="password" onkeydown="if(event.key==='Enter')doReset()">
   <p><button style="width:100%" onclick="doReset()">Simpan Password Baru</button></p>
   <p class="mute" style="font-size:12px">Email lupa juga? <a href="#" onclick="hardReset();return false">Hapus akun &amp; semua data, mulai dari nol</a></p>
   <p><a href="#dosen">← Kembali ke login</a></p></div></div>`}
 function doReset(){const e=$('#r-e').value.trim().toLowerCase(),p=$('#r-p').value,p2=$('#r-p2').value;
   if(e!==D.account.email)return toast('Email tidak cocok dengan akun terdaftar');
-  if(p.length<6)return toast('Password minimal 6 karakter');if(p!==p2)return toast('Ulangi password tidak sama');
-  D.account.salt=uid();D.account.hash=h53(D.account.salt+p);saveD();sessionStorage.cbt_ok='1';toast('Password diganti');location.hash='dosen'}
+  if(p.length<6)return toast('Kata sandi minimal 6 karakter');if(p!==p2)return toast('Ulangi password tidak sama');
+  D.account.salt=uid();D.account.hash=h53(D.account.salt+p);saveD();sessionStorage.cbt_ok='1';toast('Kata sandi diganti');location.hash='dosen'}
 function hardReset(){if(!confirm('Semua soal, peserta, dan hasil di browser ini akan DIHAPUS permanen. Pastikan sudah punya file cadangan. Lanjutkan?'))return;
   D={account:null,exams:[],hasil:[],roster:[]};saveD();sessionStorage.removeItem('cbt_ok');location.hash='dosen';route()}
 function dosenOut(){sessionStorage.removeItem('cbt_ok');location.hash='';route()}
@@ -399,12 +399,15 @@ const n3=c=>c.n3||String((c.no||'').split('/')[2]||'0').padStart(3,'0');
 function tplCert(c){const nm=String(c.nama||'').toUpperCase(),fs=nm.length>34?40:nm.length>26?48:58;
   return `<section class="tp"><img src="${tplUrl('sertifikat-peserta.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
   ${tx(696,797,'Nomor : '+n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',37)}${tx(707,975,esc(nm),fs)}${tx(707,1038,'NIM '+esc(c.nim)+(c.kelas?' · '+esc(c.kelas):''),29,{w:600})}</section>`}
+function tplKomp(c){const nm=String(c.nama||'').toUpperCase(),fs=nm.length>34?40:nm.length>26?48:56;
+  return `<section class="tp"><img src="${tplUrl('sertifikat-kompeten.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
+  ${tx(706,709,'Nomor : '+n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',31,{w:500,c:'#222'})}${tx(707,855,esc(nm),fs)}${tx(707,903,'NIM '+esc(c.nim)+(c.kelas?' · '+esc(c.kelas):''),28,{w:600})}</section>`}
 function tplNilai(c){const p=Math.round(c.persen);
   return `<section class="tp"><img src="${tplUrl('nilai-pelatihan.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
   ${tx(478,665,esc(String(c.nama||'').toUpperCase()),34,{l:1})}${tx(476,710,n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',33,{l:1,c:'#701a6a'})}
   ${[1035,1088,1141,1188,1235,1284].map((y,i)=>{const n=(c.mat||[])[i];return n==null?'':tx(1044,y,Math.round(n),30,{w:600})+tx(1232,y,n>=(c.passing||75)?'K':'BK',30,{w:600})}).join('')}
   ${tx(1044,1337,p,36)}${tx(1232,1337,c.komp?'K':'BK',36)}</section>`}
-function certSec(c){return (c.komp?certGeneric(c):tplCert(c))+tplNilai(c)}
+function certSec(c){return (c.komp?tplKomp(c):tplCert(c))+tplNilai(c)}
 function certPage(r,idx){return certSec(certData(r,idx))}
 function certDoc(secs){return `<!doctype html><html><head><meta charset="utf-8"><title>Sertifikat</title><style>@page{margin:0}@page port{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}.tp{position:relative;width:210mm;height:297mm;page-break-after:always;page:port;overflow:hidden}.land{page:land}*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;color:#1c2333}.c{width:297mm;height:209mm;page-break-after:always;padding:10mm}.in{border:6px double #2f5be7;width:100%;height:100%;text-align:center;padding:12mm 16mm;position:relative}.inst{font-size:20px;font-weight:bold;min-height:26px}h1{font-size:34px;letter-spacing:3px;margin:8px 0;color:#2f5be7}h2{font-size:36px;margin:6px 0;border-bottom:2px solid #333;display:inline-block;padding:0 30px}.no{font-size:13px;color:#555;margin-bottom:12px}.isi{font-size:18px;max-width:200mm;margin:14px auto}.ttd{position:absolute;right:22mm;bottom:14mm;text-align:center;font-size:15px}</style></head><body>${secs.join('')}</body></html>`}
 function certHtml(rs){return certDoc(rs.map((r,i)=>certPage(r,i+1)))}
