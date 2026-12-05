@@ -395,17 +395,22 @@ function certGeneric(c){const tgl=new Date(c.selesai).toLocaleDateString('id-ID'
 const TPL_W=1414,mmx=v=>(v*210/TPL_W).toFixed(2)+'mm',tplUrl=n=>new URL(n,location.href).href;
 const predikat=p=>p>=90?'A (Sangat Baik)':p>=80?'B (Baik)':p>=70?'C (Cukup)':p>=60?'D (Kurang)':'E (Tidak Lulus)';
 const tx=(x,y,t,fs,o={})=>`<div style="position:absolute;left:${mmx(x)};top:${mmx(y)};transform:translate(${o.l?'0':'-50%'},-50%);font-size:${mmx(fs)};font-weight:${o.w||700};color:${o.c||'#3b0d3d'};white-space:nowrap;font-family:Lato,'Segoe UI',Arial,sans-serif">${t}</div>`;
+const en=(x,y,t,fs,o={})=>`<div style="position:absolute;left:${mmx(x)};top:${mmx(y)};transform:translate(-50%,-50%);font-size:${mmx(fs)};font-style:italic;font-weight:${o.w||500};color:${o.c||'#6a3d70'};white-space:nowrap;font-family:Lato,'Segoe UI',Arial,sans-serif">${t}</div>`;
 const n3=c=>c.n3||String((c.no||'').split('/')[2]||'0').padStart(3,'0');
 function tplCert(c){const nm=String(c.nama||'').toUpperCase(),fs=nm.length>34?40:nm.length>26?48:58;
   return `<section class="tp"><img src="${tplUrl('sertifikat-peserta.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
-  ${tx(696,797,'Nomor : '+n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',37)}${tx(707,975,esc(nm),fs)}${tx(707,1038,'NIM '+esc(c.nim)+(c.kelas?' · '+esc(c.kelas):''),29,{w:600})}</section>`}
+  ${tx(696,797,'Nomor : '+n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',37)}${tx(707,975,esc(nm),fs)}${tx(707,1038,'NIM '+esc(c.nim)+(c.kelas?' · '+esc(c.kelas):''),29,{w:600})}
+  ${en(707,918,'Presented to',22)}
+  ${en(707,1778,'has participated as a Participant in the Odoo Manufacturing and Retail Training, organized by Industrial Engineering Laboratory,',21)}${en(707,1808,'Faculty of Engineering, Pamulang University, on 21 September – 5 December 2026 (total duration 30 training hours).',21)}</section>`}
 function tplKomp(c){const nm=String(c.nama||'').toUpperCase(),fs=nm.length>34?40:nm.length>26?48:56;
   return `<section class="tp"><img src="${tplUrl('sertifikat-kompeten.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
-  ${tx(706,709,'Nomor : '+n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',31,{w:500,c:'#222'})}${tx(707,855,esc(nm),fs)}${tx(707,903,'NIM '+esc(c.nim)+(c.kelas?' · '+esc(c.kelas):''),28,{w:600})}</section>`}
+  ${tx(706,709,'Nomor : '+n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',31,{w:500,c:'#222'})}${tx(707,855,esc(nm),fs)}${tx(707,903,'NIM '+esc(c.nim)+(c.kelas?' · '+esc(c.kelas):''),28,{w:600})}
+  ${en(707,792,'Presented to',20)}${en(707,1000,'has been declared Competent in the training activity',17)}</section>`}
 function tplNilai(c){const p=Math.round(c.persen);
   return `<section class="tp"><img src="${tplUrl('nilai-pelatihan.jpg')}" style="position:absolute;left:0;top:0;width:210mm;height:297mm">
   ${tx(478,665,esc(String(c.nama||'').toUpperCase()),34,{l:1})}${tx(476,710,n3(c)+'/Lab-TI/FT-UNPAM/XII/2026',33,{l:1,c:'#701a6a'})}
   ${[1035,1088,1141,1188,1235,1284].map((y,i)=>{const n=(c.mat||[])[i];return n==null?'':tx(1044,y,Math.round(n),30,{w:600})+tx(1232,y,n>=(c.passing||75)?'K':'BK',30,{w:600})}).join('')}
+  ${en(707,622,'Training Grade Report',26)}${en(707,1380,(c.komp?'Declared Competent':'Participant')+' in the Odoo Manufacturing and Retail training, organized by Industrial Engineering Laboratory, Faculty of Engineering, Pamulang University,',16)}${en(707,1402,'21 September – 5 December 2026, 30 training hours. K = Kompeten (Competent), BK = Belum Kompeten (Not Yet Competent).',16)}
   ${tx(1044,1337,p,36)}${tx(1232,1337,c.komp?'K':'BK',36)}</section>`}
 function certSec(c){return (c.komp?tplKomp(c):tplCert(c))+tplNilai(c)}
 function certPage(r,idx){return certSec(certData(r,idx))}
