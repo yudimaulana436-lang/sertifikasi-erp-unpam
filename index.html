@@ -326,7 +326,7 @@ async function dlData(){const ex=[];for(const e of D.exams.filter(e=>e.soal.leng
 let hasilEx='',hasilOpen=null;
 const exOf=r=>D.exams.find(x=>x.id===r.examId);
 const maxPoin=e=>e.soal.reduce((t,q)=>t+q.poin,0);
-const MATERI=['Pengenalan Odoo dan Konfigurasi Dasar','Modul Manufacturing (Produksi)','Bill of Materials (BoM) dan Work Order','Modul Inventory dan Purchase','Modul Ritel (Point of Sale)','Integrasi, Praktikum, dan Studi Kasus'],BOBOT=[10,25,15,15,25,15];
+const MATERI=['Pengenalan Odoo dan Konfigurasi Dasar','Modul Manufacturing (Produksi)','Bill of Materials (BoM) dan Work Order','Modul Inventory dan Purchase','Modul Ritel (Point of Sale)','Integrasi, Praktikum, dan Studi Kasus'],BOBOT=[10,25,15,15,25,10];
 function skorQ(r,q){const a=r.jawaban[q.id];return q.tipe==='pg'?(a!==undefined&&a!==''&&+a===q.kunci?q.poin:0):+((r.skor||{})[q.id]||0)}
 function nilaiOf(r){const e=exOf(r);if(!e)return 0;let t=0;e.soal.forEach(q=>t+=skorQ(r,q));return Math.round(t*100)/100}
 /* materi tiap soal: pakai tag Materi (1-6) bila ada; bila tidak ada, soal dibagi berurutan menurut bobot materi */
