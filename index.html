@@ -342,7 +342,7 @@ function sertOf(r){const e=exOf(r);if(!e)return{k:'none',label:'-'};if(pending(r
   if(persenOf(r)>=e.passing&&matScores(r).nilai.every(n=>n===null||n>=e.passing))return{k:'kompetensi',label:'Sertifikat Kompetensi Dasar'};if(e.erp)return{k:'peserta',label:'Sertifikat Peserta Pelatihan'};return{k:'none',label:'Pengumpulan nilai saja (tanpa sertifikat)'}}
 function pgHasil(){
   if(!hasilEx||!D.exams.find(e=>e.id===hasilEx))hasilEx=(D.exams[0]||{}).id||'';
-  const rs=D.hasil.filter(r=>r.examId===hasilEx).sort((a,b)=>a.nim.localeCompare(b.nim)),ex=D.exams.find(e=>e.id===hasilEx);
+  const rs=D.hasil.filter(r=>r.examId===hasilEx).sort(urutKelas),ex=D.exams.find(e=>e.id===hasilEx);
   const nCert=rs.filter(r=>['kompetensi','peserta'].includes(sertOf(r).k)).length;
   $('#dm').innerHTML=`<h2>Hasil & Sertifikat</h2>
   <div class="card"><h3>Impor hasil mahasiswa</h3><p class="mute">Salin "kode_hasil" dari tiap email hasil (satu kode per baris), atau unggah file hasil (.txt) dari mahasiswa. Hanya peserta terdaftar yang diterima.</p>
@@ -351,17 +351,17 @@ function pgHasil(){
   <button class="g" onclick="xlsHasil(false)" ${rs.length?'':'disabled'}>⬇ Excel (ujian ini)</button><button class="g" onclick="xlsHasil(true)" ${D.hasil.length?'':'disabled'}>⬇ Excel (semua mata kuliah)</button>
   <button class="g" onclick="dlHasilData()">📢 Rilis sertifikat (hasil-data.js)</button><button class="g" onclick="mailAll()">✉ Email info ke yang lulus</button><button class="ok" onclick="printAllCerts()" ${nCert?'':'disabled'}>🖨 Cetak semua sertifikat (${nCert})</button></div>
   ${ex?`<p class="mute">Aturan: nilai ≥ ${ex.passing}% → Sertifikat Kompetensi Dasar · di bawah itu → ${ex.erp?'Sertifikat Peserta Pelatihan (ujian ERP)':'hanya pengumpulan nilai, tanpa sertifikat'}.</p>`:''}
-  <div class="card"><table><tr><th>NIM</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Pelanggaran</th><th>Skor</th><th>Nilai</th><th>Hasil</th><th></th></tr>
-  ${rs.map(r=>{const s=sertOf(r);return `<tr><td>${esc(r.nim)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas||'-')}</td><td><span class="tag ${r.status==='dihentikan'?'bad':r.status==='waktu_habis'?'warn':'ok'}">${esc(r.status)}</span></td>
+  <div class="card"><table><tr><th>NIM</th><th>Nama</th><th>Reguler</th><th>Kode Kelas</th><th>Status</th><th>Pelanggaran</th><th>Skor</th><th>Nilai</th><th>Hasil</th><th></th></tr>
+  ${rs.map(r=>{const s=sertOf(r);return `<tr><td>${esc(r.nim)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas||'-')}</td><td>${esc(r.kk||'-')}</td><td><span class="tag ${r.status==='dihentikan'?'bad':r.status==='waktu_habis'?'warn':'ok'}">${esc(r.status)}</span></td>
    <td style="${r.pelanggaran.length?'color:var(--bad);font-weight:700':'color:var(--mute)'}">${r.pelanggaran.length}</td><td>${nilaiOf(r)} / ${maxPoin(ex)}</td><td><b>${persenOf(r)}%</b></td>
    <td><span class="tag ${s.k==='kompetensi'?'ok':s.k==='peserta'?'':s.k==='tunggu'?'warn':'bad'}">${esc(s.label)}</span></td>
-   <td class="flex"><button class="g" onclick="hasilOpen='${r.nim}';pgHasil()">Detail</button>${['kompetensi','peserta'].includes(s.k)?`<button class="g" onclick="printCerts([D.hasil.find(x=>x.nim==='${r.nim}'&&x.examId==='${r.examId}')])">Sertifikat</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="9" class="mute">Belum ada hasil untuk ujian ini.</td></tr>'}</table></div>
+   <td class="flex"><button class="g" onclick="hasilOpen='${r.nim}';pgHasil()">Detail</button>${['kompetensi','peserta'].includes(s.k)?`<button class="g" onclick="printCerts([D.hasil.find(x=>x.nim==='${r.nim}'&&x.examId==='${r.examId}')])">Sertifikat</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="10" class="mute">Belum ada hasil untuk ujian ini.</td></tr>'}</table></div>
   <div id="hd"></div>`;
   if(hasilOpen)detail(rs.find(r=>r.nim===hasilOpen));
 }
 function detail(r){if(!r)return;const e=exOf(r),s=sertOf(r);
   $('#hd').innerHTML=`<div class="card"><div class="flex"><h3 class="sp">${esc(r.nama)} (${esc(r.nim)}) · ${nilaiOf(r)} / ${maxPoin(e)} · ${persenOf(r)}%</h3>${r.email?`<button class="g" onclick="mailNilai('${r.nim}')">✉ Kirim nilai via email</button>`:''}<button class="r" onclick="delRes('${r.nim}')">Hapus</button></div>
-  <p class="mute">Kelas: ${esc(r.kelas||'-')} · Mulai: ${fmtT(r.mulai)} · Selesai: ${fmtT(r.selesai)} · Hasil: <b>${esc(s.label)}</b></p>
+  <p class="mute">Reguler: ${esc(r.kelas||'-')} · Kode kelas: ${esc(r.kk||'-')} · Mulai: ${fmtT(r.mulai)} · Selesai: ${fmtT(r.selesai)} · Hasil: <b>${esc(s.label)}</b></p>
   <h3>Log pelanggaran (${r.pelanggaran.length})</h3>${r.pelanggaran.length?`<table>${r.pelanggaran.map(p=>`<tr><td>${new Date(p.t).toLocaleTimeString('id-ID')}</td><td style="color:var(--bad)">${esc(p.jenis)}</td><td class="mute">${esc(p.detail||'')}</td></tr>`).join('')}</table>`:'<p class="mute">Tidak ada.</p>'}
   ${e.soal.map((q,i)=>{const a=r.jawaban[q.id];return `<div class="q"><div class="flex"><b>${i+1}.</b><span class="tag">${TIPE[q.tipe]}</span><span class="mute">maks ${q.poin}</span></div>
    ${q.kasus?`<div class="pre" style="margin:8px 0">${esc(q.kasus)}</div>`:''}<div style="white-space:pre-wrap;margin:6px 0">${esc(q.teks)}</div>
@@ -378,12 +378,14 @@ function impCodes(text){let n=0,bad=0,reg=0;String(text).split(/[\s"',;<>]+/).fi
   i>=0?D.hasil[i]=r:D.hasil.push(r);n++}catch{bad++}});
   saveD();toast(`${n} hasil diimpor${reg?`, ${reg} ditolak (tidak terdaftar)`:''}${bad?`, ${bad} kode tidak valid`:''}`);pgHasil()}
 function impFiles(inp){[...inp.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{let t=rd.result;try{const j=JSON.parse(t);if(j&&j.kode_hasil)t=j.kode_hasil}catch{}impCodes(t)};rd.readAsText(f)})}
-function rowsFor(e){const rs=D.hasil.filter(r=>r.examId===e.id).sort((a,b)=>a.nim.localeCompare(b.nim));
-  return [['No','NIM','Nama','Email','Mata Kuliah','Kelas','Ujian','Status','Pelanggaran','Skor','Skor Maks','Nilai (%)','Hasil',...MATERI.map((m,i)=>`M${i+1} ${m} (${BOBOT[i]}%)`)],...rs.map((r,i)=>[i+1,r.nim,r.nama,r.email||'',e.matkul,r.kelas||'',e.title,r.status,r.pelanggaran.length,nilaiOf(r),maxPoin(e),persenOf(r),sertOf(r).label,...matScores(r).nilai.map(n=>n===null?'':n)])]}
+function sheetsFor(e,awalan){const rs=D.hasil.filter(r=>r.examId===e.id),g=new Map();rs.forEach(r=>{const k=`${r.kk||'Tanpa kode'} ${r.kelas||''}`.trim();g.set(k,[...(g.get(k)||[]),r])});
+  return [{name:awalan?`${awalan} Semua`:'Semua kelas',rows:rowsFor(e)},...[...g.keys()].sort().map(k=>({name:awalan?`${awalan} ${k}`:k,rows:rowsFor(e,g.get(k))}))]}
+function rowsFor(e,list){const rs=(list||D.hasil.filter(r=>r.examId===e.id)).slice().sort(urutKelas);
+  return [['No','NIM','Nama','Email','Mata Kuliah','Reguler','Kode Kelas','Ujian','Status','Pelanggaran','Skor','Skor Maks','Nilai (%)','Hasil',...MATERI.map((m,i)=>`M${i+1} ${m} (${BOBOT[i]}%)`)],...rs.map((r,i)=>[i+1,r.nim,r.nama,r.email||'',e.matkul,r.kelas||'',r.kk||'',e.title,r.status,r.pelanggaran.length,nilaiOf(r),maxPoin(e),persenOf(r),sertOf(r).label,...matScores(r).nilai.map(n=>n===null?'':n)])]}
 function xlsExam(id){const e=D.exams.find(x=>x.id===id);if(!e)return;if(!D.hasil.some(r=>r.examId===id))return toast('Belum ada hasil untuk ujian ini');
-  downloadBlob(`nilai-${(e.matkul||'MK').replace(/\W+/g,'_')}-${e.title.replace(/\W+/g,'_')}.xlsx`,writeXlsx([{name:(e.matkul||'MK')+' - '+e.title,rows:rowsFor(e)}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+  downloadBlob(`nilai-${(e.matkul||'MK').replace(/\W+/g,'_')}-${e.title.replace(/\W+/g,'_')}.xlsx`,writeXlsx(sheetsFor(e)),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 function xlsHasil(all){const list=all?D.exams.filter(e=>D.hasil.some(r=>r.examId===e.id)):[D.exams.find(e=>e.id===hasilEx)];if(!list.length)return;
-  downloadBlob(all?'nilai-semua-matakuliah.xlsx':`nilai-${(list[0].matkul||list[0].title).replace(/\W+/g,'_')}.xlsx`,writeXlsx(list.map(e=>({name:`${e.matkul||'MK'} - ${e.title}`,rows:rowsFor(e)}))),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+  downloadBlob(all?'nilai-semua-matakuliah.xlsx':`nilai-${(list[0].matkul||list[0].title).replace(/\W+/g,'_')}.xlsx`,writeXlsx(list.length>1?list.flatMap(e=>sheetsFor(e,e.title.slice(0,12))):sheetsFor(list[0])),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 function printAllCerts(){printCerts(D.hasil.filter(r=>r.examId===hasilEx&&['kompetensi','peserta'].includes(sertOf(r).k)).sort((a,b)=>a.nim.localeCompare(b.nim)))}
 function noUrut(r){const l=D.hasil.filter(x=>x.examId===r.examId).sort((a,b)=>(a.selesai||0)-(b.selesai||0)||String(a.nim).localeCompare(String(b.nim)));return l.findIndex(x=>x.nim===r.nim)+1}
 function certData(r,idx){idx=noUrut(r)||idx;const e=exOf(r);return{nama:r.nama,nim:r.nim,kelas:r.kelas||'',matkul:e.matkul,title:e.title,instansi:e.instansi||'',passing:e.passing,persen:persenOf(r),mat:matScores(r).nilai,komp:sertOf(r).k==='kompetensi',selesai:r.selesai,dosen:D.account.name,n3:String(idx).padStart(3,'0'),no:`CBT/${new Date(r.selesai).getFullYear()}/${String(idx).padStart(3,'0')}/${r.nim}`}}
@@ -459,7 +461,8 @@ function mhsInit(){
   const resume=run&&!run.selesai?`<div class="card" style="background:#fff3dd;border-color:#f3d28f"><b>Ujian sebelumnya belum selesai.</b><p style="margin:6px 0">${esc(run.nama)} (${esc(run.nim)})</p><button onclick="resumeRun()">Lanjutkan ujian</button></div>`:'';
   const body=mhsMode==='daftar'?`<p class="mute">Daftar dulu satu kali di perangkat ini. Semua kolom wajib diisi. Hanya peserta terdaftar (NIM, nama, mata kuliah, dan kelas) yang dapat mendaftar. Setelah itu klik tab <b>Masuk</b>.</p>
   <label>Mata kuliah</label><select id="m-mk"><option value="">-- pilih mata kuliah --</option>${mks.map(m=>`<option value="${esc(m)}" ${normName(m)===normName(prof.matkul)?'selected':''}>${esc(m)}</option>`).join('')}</select>
-  <label>Kelas</label><select id="m-kl"><option value="">-- pilih kelas --</option>${Object.entries(KELAS).map(([k,v])=>`<option value="${k}" ${k===normKelas(prof.kelas)?'selected':''}>${v}</option>`).join('')}</select>
+  <label>Reguler</label><select id="m-kl"><option value="">-- pilih reguler --</option>${Object.entries(KELAS).map(([k,v])=>`<option value="${k}" ${k===normKelas(prof.kelas)?'selected':''}>${v}</option>`).join('')}</select>
+  <label>Kode kelas</label><input id="m-kk" autocomplete="off" placeholder="contoh: 07TIDP005" style="text-transform:uppercase" value="${esc(prof.kk||'')}">
   <label>NIM</label><input id="m-nim" inputmode="numeric" autocomplete="off" value="${esc(prof.nim||'')}">
   <label>Nama lengkap (sesuai data kampus)</label><input id="m-nama" autocomplete="name" value="${esc(prof.nama||'')}" >
   <label>Email aktif (wajib: salinan hasil dikirim ke sini)</label><input id="m-em" type="email" autocomplete="email" value="${esc(prof.email||'')}" onkeydown="if(event.key==='Enter')mhsDaftar()">
@@ -474,13 +477,13 @@ function mhsInit(){
   $('#root').innerHTML=`<div class="hero"><div class="lcard"><div class="banner"></div><h2 style="margin:4px 0">🎓 Ujian Online</h2>${tabs}${note}${resume}${body}
   <p class="mute" style="font-size:12px;text-align:center">Selama ujian jangan membuka tab/aplikasi lain atau membagi layar — itu dicatat sebagai pelanggaran.</p></div></div>`}
 async function mhsDaftar(){
-  const matkul=$('#m-mk').value,kl=$('#m-kl').value,nim=$('#m-nim').value.trim(),nama=$('#m-nama').value.trim().replace(/\s+/g,' '),email=$('#m-em').value.trim().toLowerCase();
-  if(!matkul)return toast('Pilih mata kuliah');if(!kl)return toast('Pilih kelas');
+  const matkul=$('#m-mk').value,kl=$('#m-kl').value,nim=$('#m-nim').value.trim(),nama=$('#m-nama').value.trim().replace(/\s+/g,' '),email=$('#m-em').value.trim().toLowerCase(),kk=normKK($('#m-kk').value);
+  if(!matkul)return toast('Pilih mata kuliah');if(!kl)return toast('Pilih reguler');if(kk.length<4)return toast('Isi kode kelas, contoh 07TIDP005');
   if(!nim||!nama)return toast('NIM dan nama lengkap wajib diisi');if(!EMAIL_RE.test(email))return toast('Email wajib diisi dengan format yang benar');
   const elig=await eligOf(matkul,kl,nim,nama);
   if(!elig.length){$('#m-res').innerHTML=`<div class="card" style="background:#fdecec;border-color:#f3b7b7">NIM dan nama Anda <b>tidak terdaftar</b> pada <b>${esc(matkul)}</b> kelas <b>${esc(KELAS[kl])}</b>. Periksa pilihan mata kuliah/kelas dan penulisan nama, atau hubungi dosen.</div>`;return}
-  const regs=getRegs().filter(r=>!(r.nim===nim&&normName(r.matkul)===normName(matkul)&&r.kelas===kl));regs.push({nim,nama,email,matkul,kelas:kl});LS.set('cbt_regs',regs);
-  LS.set('cbt_prof',{nim,nama,email,matkul,kelas:kl});
+  const regs=getRegs().filter(r=>!(r.nim===nim&&normName(r.matkul)===normName(matkul)&&r.kelas===kl));regs.push({nim,nama,email,matkul,kelas:kl,kk});LS.set('cbt_regs',regs);
+  LS.set('cbt_prof',{nim,nama,email,matkul,kelas:kl,kk});
   mhsNote='✓ Pendaftaran berhasil: <b>'+esc(matkul)+'</b> · '+esc(KELAS[kl])+'. Klik <b>Masuk</b> untuk memulai.';mhsMode='masuk';mhsInit()}
 async function mhsMasuk(){
   const nim=$('#m-nim').value.trim();
@@ -489,7 +492,7 @@ async function mhsMasuk(){
   if(!mine.length){S0=null;$('#m-res').innerHTML=`<div class="card" style="background:#fdecec;border-color:#f3b7b7">NIM ini <b>belum terdaftar</b> di perangkat ini. Klik tab <b>1. Daftar</b> terlebih dulu.</div>`;return}
   mhsRes=[];for(const r of mine){const elig=await eligOf(r.matkul,r.kelas,r.nim,r.nama);if(elig.length)mhsRes.push({r,elig})}
   if(!mhsRes.length){S0=null;$('#m-res').innerHTML=`<div class="card" style="background:#fdecec;border-color:#f3b7b7">Data pendaftaran Anda tidak lagi cocok dengan daftar peserta. Daftar ulang atau hubungi dosen.</div>`;return}
-  LS.set('cbt_prof',{nim,nama:mhsRes[0].r.nama,matkul:mhsRes[0].r.matkul,kelas:mhsRes[0].r.kelas});
+  LS.set('cbt_prof',{nim,kk:mhsRes[0].r.kk||'',nama:mhsRes[0].r.nama,matkul:mhsRes[0].r.matkul,kelas:mhsRes[0].r.kelas});
   $('#m-res').innerHTML=(mhsRes.length>1?`<label>Pilih pendaftaran</label><select id="m-reg" onchange="showElig(+this.value)">${mhsRes.map((x,i)=>`<option value="${i}">${esc(x.r.matkul)} · ${esc(KELAS[x.r.kelas])}</option>`).join('')}</select>`:'')+'<div id="m-el"></div>';showElig(0)}
 let sertList=[];
 async function cekSert(){const nim=$('#s-nim').value.trim(),nama=$('#s-nama').value.trim().replace(/\s+/g,' ');if(!nim||!nama)return toast('NIM dan nama wajib diisi');
@@ -498,12 +501,15 @@ async function cekSert(){const nim=$('#s-nim').value.trim(),nama=$('#s-nama').va
   $('#m-res').innerHTML=sertList.map((x,i)=>`<div class="card"><b>${esc(x.c.title)}</b><div class="mute">${esc(x.c.matkul)} · ${esc(x.c.kelas||'-')} · Nilai ${x.c.persen}% · ${x.c.komp?'Sertifikat Kompetensi Dasar':'Sertifikat Peserta Pelatihan'}</div><p><button class="ok" onclick="showSert(${i})">Lihat &amp; Simpan Sertifikat (PDF)</button></p></div>`).join('')}
 function showSert(i){const w=window.open('','_blank');if(!w)return toast('Pop-up diblokir. Izinkan pop-up lalu coba lagi');w.document.write(certDoc([certSec(sertList[i].c)])+'<scr'+'ipt>window.onload=()=>setTimeout(()=>print(),400)</scr'+'ipt>');w.document.close()}
 function showElig(i){const{r,elig}=mhsRes[i];S0={nim:r.nim,nama:r.nama,email:r.email||'',matkul:r.matkul,kelas:KELAS[r.kelas],elig};
-  $('#m-el').innerHTML=`<div class="card" style="background:#e3f6ec;border-color:#bfe5cf">✓ ${esc(r.nama)} · <b>${esc(r.matkul)}</b> · ${esc(KELAS[r.kelas])}</div><label>Pilih ujian</label><select id="m-ex" onchange="kodeField()">${elig.map(e=>`<option value="${e.id}">${esc(e.title)} (${e.soal.length} soal · ${e.durasi} mnt · sisa ${Math.max(0,MAKS_UJIAN-jumlahUjian(e.id,r.nim))}x)</option>`).join('')}</select><div id="m-kw"></div>
+  $('#m-el').innerHTML=`<div class="card" style="background:#e3f6ec;border-color:#bfe5cf">✓ NIM: <b>${esc(r.nim)}</b><br>Nama: <b>${esc(r.nama)}</b><br>Reguler: <b>${esc(KELAS[r.kelas])}</b><br>Mata kuliah: <b>${esc(r.matkul)}</b></div><label>Kode kelas</label><input id="m-kk2" autocomplete="off" placeholder="contoh: 07TIDP005" style="text-transform:uppercase" value="${esc(r.kk||'')}"><label>Pilih ujian</label><select id="m-ex" onchange="kodeField()">${elig.map(e=>`<option value="${e.id}">${esc(e.title)} (${e.soal.length} soal · ${e.durasi} mnt · sisa ${Math.max(0,MAKS_UJIAN-jumlahUjian(e.id,r.nim))}x)</option>`).join('')}</select><div id="m-kw"></div>
    <p><button class="ok" style="width:100%;padding:14px" onclick="mhsStart()">Mulai Ujian</button></p>`;kodeField()}
 function kodeField(){const e=allExams().find(x=>x.id===$('#m-ex').value);$('#m-kw').innerHTML=e&&e.kodeHash?'<label>Kode akses ujian</label><input id="m-kode" autocomplete="off">':''}
 /* ---- jatah ujian per mahasiswa (dihitung per perangkat/browser) ---- */
 const MAKS_UJIAN=2;
 const jumlahUjian=(id,nim)=>+LS.get(`cbt_n_${id}_${nim}`,0)||(LS.get(`cbt_done_${id}_${nim}`,null)?1:0);
+/* ---- kode kelas ---- */
+const normKK=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,20);
+const urutKelas=(a,b)=>(a.kk||'').localeCompare(b.kk||'')||(a.kelas||'').localeCompare(b.kelas||'')||a.nim.localeCompare(b.nim);
 /* ---- kunci anti banyak tab ---- */
 function lockOwner(){const l=LS.get('cbt_lock',null);return l&&l.id!==TAB&&Date.now()-l.t<6000?l:null}
 function takeLock(){const w=()=>LS.set('cbt_lock',{id:TAB,t:Date.now()});w();clearInterval(lockTm);lockTm=setInterval(w,2000)}
@@ -511,13 +517,13 @@ function releaseLock(){clearInterval(lockTm);const l=LS.get('cbt_lock',null);if(
 function blockedByOtherTab(){if(lockOwner()){LS.set('cbt_signal',Date.now()+':'+TAB);toast('Ujian sedang terbuka di tab/jendela lain. Tutup tab tersebut — percobaan ini dicatat sebagai pelanggaran.');return true}return false}
 window.addEventListener('storage',e=>{if(e.key==='cbt_signal'&&window.__examActive)violation('banyak_tab','ujian dicoba dibuka di tab/jendela lain')});
 function mhsStart(){
-  if(!S0)return;const{nim,nama,email}=S0,e=S0.elig.find(x=>x.id===$('#m-ex').value);
+  if(!S0)return;const kk=normKK(($('#m-kk2')||{}).value);if(kk.length<4)return toast('Isi kode kelas, contoh 07TIDP005');const{nim,nama,email}=S0,e=S0.elig.find(x=>x.id===$('#m-ex').value);
   if(e.kodeHash&&h53((($('#m-kode')||{}).value||'').trim())!==e.kodeHash)return toast('Kode akses salah');
   const ke=jumlahUjian(e.id,nim)+1;if(ke>MAKS_UJIAN)return toast(`Kesempatan ujian sudah habis (maksimal ${MAKS_UJIAN}x) pada perangkat ini`);
   if(blockedByOtherTab())return;
   if(!confirm(`Ini kesempatan ke-${ke} dari ${MAKS_UJIAN}. `+'PERHATIAN: selama ujian, keluar dari layar (pindah tab/aplikasi), membuka banyak layar/tab, atau membagi layar dicatat sebagai PELANGGARAN. Toleransi '+e.toleransi+'x; pelanggaran ke-'+(e.toleransi+1)+' membuat ujian dianggap SELESAI dan dihentikan otomatis. Mulai sekarang?'))return;
   let ids=e.soal.map(q=>q.id);if(e.acak){let sd=h53(nim+e.id).split('').reduce((a,c)=>a+c.charCodeAt(0),1);for(let i=ids.length-1;i>0;i--){sd=(sd*9301+49297)%233280;const j=Math.floor(sd/233280*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}}
-  const t=Date.now();LS.set(`cbt_n_${e.id}_${nim}`,ke);LS.set('cbt_run',{ke,examId:e.id,nim,nama,email,kelas:S0.kelas,mulai:t,deadline:t+e.durasi*60000,order:ids,jawaban:{},pelanggaran:[],selesai:null});
+  const t=Date.now();LS.set(`cbt_n_${e.id}_${nim}`,ke);LS.set('cbt_regs',getRegs().map(x=>x.nim===nim&&normName(x.matkul)===normName(S0.matkul)&&KELAS[x.kelas]===S0.kelas?{...x,kk}:x));LS.set('cbt_run',{ke,kk,examId:e.id,nim,nama,email,kelas:S0.kelas,mulai:t,deadline:t+e.durasi*60000,order:ids,jawaban:{},pelanggaran:[],selesai:null});
   resumeRun(true)}
 function resumeRun(fresh){
   const run=LS.get('cbt_run');const e=allExams().find(x=>x.id===run.examId);if(!e){toast('Data ujian tidak ditemukan');return}
@@ -567,13 +573,13 @@ function finishExam(status,ask){
   if(!window.__examActive)return;window.__examActive=false;clearInterval(tick);releaseLock();document.exitFullscreen?.().catch(()=>{});
   S.run.selesai=Date.now();S.run.status=status;persist();
   LS.set(`cbt_done_${S.exam.id}_${S.run.nim}`,1);
-  S.result={v:1,ke:S.run.ke||1,examId:S.exam.id,matkul:S.exam.matkul,kelas:S.run.kelas,nim:S.run.nim,nama:S.run.nama,email:S.run.email,mulai:S.run.mulai,selesai:S.run.selesai,status,pelanggaran:S.run.pelanggaran,jawaban:S.run.jawaban};
+  S.result={v:1,ke:S.run.ke||1,kk:S.run.kk||'',examId:S.exam.id,matkul:S.exam.matkul,kelas:S.run.kelas,nim:S.run.nim,nama:S.run.nama,email:S.run.email,mulai:S.run.mulai,selesai:S.run.selesai,status,pelanggaran:S.run.pelanggaran,jawaban:S.run.jawaban};
   drawDone(status);kirim()}
 function ansText(q,a){if(a===undefined||a==='')return '(kosong)';return q.tipe==='pg'?('ABCDE'[a]+'. '+q.opsi[a]):a}
 async function kirim(){
   const r=S.result,e=S.exam,st=$('#snd');if(st)st.innerHTML='⏳ Mengirim hasil ke dosen…';
   const ringkas=e.soal.map((q,i)=>`${i+1}. [${TIPE[q.tipe]}] ${q.teks}\nJawaban: ${ansText(q,r.jawaban[q.id])}`).join('\n\n');
-  const body={_subject:`Hasil ujian: ${e.title} - ${r.nim} ${r.nama}`,...(r.email?{_cc:r.email}:{}),_template:'table',_captcha:'false',nama:r.nama,nim:r.nim,email:r.email||'',ujian:e.title,mata_kuliah:e.matkul,kelas:r.kelas,status:r.status,
+  const body={_subject:`Hasil ujian: ${e.title} - ${r.nim} ${r.nama}`,...(r.email?{_cc:r.email}:{}),_template:'table',_captcha:'false',nama:r.nama,nim:r.nim,email:r.email||'',ujian:e.title,mata_kuliah:e.matkul,reguler:r.kelas,kode_kelas:r.kk,status:r.status,
     ujian_ke:r.ke,jumlah_pelanggaran:r.pelanggaran.length,waktu_selesai:fmtT(r.selesai),ringkasan_jawaban:ringkas,kode_hasil:b64e(r)};
   let lastErr=null;
   for(let i=1;i<=3;i++){
