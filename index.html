@@ -211,7 +211,7 @@ function nav(p,id){dosenPage=p;editId=id||null;dosenShell()}
 function dosenShell(){
   $('#root').innerHTML=`<div class="shell"><aside><h1>📝 CBT<small>Portal Dosen</small></h1>
    ${[['exams','📚 Ujian & Soal'],['peserta','👥 Peserta Terdaftar'],['hasil','📊 Hasil & Sertifikat'],['publish','🚀 Publikasi'],['backup','💾 Cadangan']].map(([k,v])=>`<button class="${dosenPage===k||(k==='exams'&&dosenPage==='edit')?'on':''}" onclick="nav('${k}')">${v}</button>`).join('')}
-   <span class="sp"></span><div class="mute" style="font-size:12px;padding:0 8px;word-break:break-all;color:#b8c4ee">${esc(D.account.email)}</div><button onclick="dosenOut()">Keluar</button></aside><main id="dm"></main></div>`;
+   <span class="sp"></span><div class="mute" style="font-size:12px;padding:0 8px;word-break:break-all;color:#b8c4ee">${esc(D.account.email)}</div><button onclick="location.reload()">🔄 Segarkan</button><button onclick="dosenOut()">Keluar</button></aside><main id="dm"></main></div>`;
   ({exams:pgExams,edit:pgEdit,peserta:pgPeserta,hasil:pgHasil,publish:pgPublish,backup:pgBackup})[dosenPage]();
 }
 function pgExams(){
@@ -422,7 +422,22 @@ function mailNilai(nim){const r=D.hasil.find(x=>x.nim===nim&&x.examId===hasilEx)
 
 /* ---- cadangan ---- */
 function pgBackup(){$('#dm').innerHTML=`<h2>Cadangan Data</h2><div class="card"><p>Semua soal, kunci jawaban, dan hasil disimpan <b>di browser ini</b>. Unduh cadangan secara berkala dan sebelum menghapus data browser.</p>
-  <button onclick="download('cbt-cadangan.json',JSON.stringify(D),'application/json')">⬇ Unduh cadangan</button> <button class="g" onclick="$('#imp-all2').click()">Pulihkan dari file…</button><input id="imp-all2" type="file" accept=".json" class="hidden" onchange="restoreAll(this)"></div>`}
+  <button onclick="download('cbt-cadangan.json',JSON.stringify(D),'application/json')">⬇ Unduh cadangan</button> <button class="g" onclick="$('#imp-all2').click()">Pulihkan dari file…</button><input id="imp-all2" type="file" accept=".json" class="hidden" onchange="restoreAll(this)"></div>
+  <h2 style="margin-top:22px">Bersihkan Data</h2><div class="card"><p>Gunakan untuk mengosongkan data sebelum ujian yang sebenarnya, misalnya setelah uji coba. <b>Unduh cadangan dulu</b>, karena data yang dihapus tidak bisa dikembalikan.</p>
+  <div class="flex" style="gap:8px;flex-wrap:wrap"><button class="g" onclick="location.reload()">🔄 Segarkan halaman</button>
+  <button class="r" onclick="clearData('hasil')">Hapus semua hasil (kembali ke nol)</button>
+  <button class="r" onclick="clearData('uji')">Hapus data uji coba mahasiswa di browser ini</button>
+  <button class="r" onclick="clearData('semua')">Hapus semua ujian, soal &amp; hasil</button></div>
+  <p class="mute" style="font-size:12px;margin-top:8px">Akun dosen tetap ada. Data uji coba mahasiswa (pendaftaran, ujian yang sedang dikerjakan, dan penanda sudah selesai) hanya tersimpan di perangkat masing-masing; tombol di atas hanya membersihkan yang ada di browser ini.</p></div>`}
+function clearData(k){
+  const msg={hasil:'Semua hasil ujian ('+D.hasil.length+' data) akan dihapus dan nilai kembali ke nol. Soal dan ujian tetap ada. Lanjutkan?',
+    uji:'Data uji coba mahasiswa di browser ini (pendaftaran, ujian berjalan, penanda selesai) akan dihapus. Lanjutkan?',
+    semua:'Semua ujian, soal, dan hasil akan dihapus permanen. Akun dosen tetap ada. Lanjutkan?'}[k];
+  if(!confirm(msg))return;
+  if(k==='hasil'){D.hasil=[];saveD()}
+  if(k==='semua'){D.exams=[];D.hasil=[];saveD()}
+  if(k==='uji'||k==='semua'){Object.keys(localStorage).filter(x=>/^cbt_(regs|prof|run|done_)/.test(x)).forEach(x=>localStorage.removeItem(x))}
+  toast('Data dibersihkan');dosenShell()}
 function restoreAll(inp){const f=inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result);if(!j.exams)throw 0;D=j;saveD();toast('Data dipulihkan');dosenInit()}catch{toast('File cadangan tidak valid')}};rd.readAsText(f)}
 
 /* ===================== PORTAL MAHASISWA ===================== */
