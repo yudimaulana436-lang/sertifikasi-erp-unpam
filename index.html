@@ -77,7 +77,7 @@ const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==nul
 const uid=()=>Math.random().toString(36).slice(2,9);
 const TIPE={pg:'Pilihan Ganda',teori:'Teori (Esai)',problem:'Problem Solving',kasus:'Studi Kasus'};
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3200)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),Math.min(12000,3200+m.length*45))}
 function h53(str,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
 function b64e(o){const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s)}
@@ -389,13 +389,28 @@ function ringkasHasil(list){const n=list.length,sel=list.filter(r=>!pending(r)),
 function setSkor(nim,qid,v,max){const r=D.hasil.find(x=>x.nim===nim&&x.examId===hasilEx);r.skor=r.skor||{};if(r.auto)delete r.auto[qid];
   if(v==='')delete r.skor[qid];else r.skor[qid]=Math.min(max,Math.max(0,+v||0));saveD();pgHasil()}
 function delRes(nim){if(confirm('Hapus hasil ini?')){D.hasil=D.hasil.filter(r=>!(r.nim===nim&&r.examId===hasilEx));hasilOpen=null;saveD();pgHasil()}}
-function impCodes(text){let n=0,bad=0,reg=0;String(text).split(/[\s"',;<>]+/).filter(c=>c.length>=40).forEach(c=>{try{
-  const r=b64d(c);if(!r||!r.examId||!r.nim||!r.jawaban)throw 0;const e=D.exams.find(x=>x.id===r.examId);if(!e)throw 0;
-  if(!isRegistered(r,e)){reg++;return}
-  const i=D.hasil.findIndex(x=>x.nim===r.nim&&x.examId===r.examId);
-  if(i>=0&&(r.selesai||0)<=(D.hasil[i].selesai||0))return;
-  autoGrade(r);i>=0?D.hasil[i]=r:D.hasil.push(r);n++}catch{bad++}});
-  saveD();toast(`${n} hasil diimpor${reg?`, ${reg} ditolak (tidak terdaftar)`:''}${bad?`, ${bad} kode tidak valid`:''}`);pgHasil()}
+function impCodes(text){let n=0,bad=0,reg=0,noEx=0,old=0;const exIds=new Set();
+  const one=r=>{if(!r||!r.examId||!r.nim||!r.jawaban)return false;
+    const e=D.exams.find(x=>x.id===r.examId);if(!e){noEx++;exIds.add(r.examId);return true}
+    if(!isRegistered(r,e)){reg++;return true}
+    const i=D.hasil.findIndex(x=>x.nim===r.nim&&x.examId===r.examId);
+    if(i>=0&&(r.selesai||0)<=(D.hasil[i].selesai||0)){old++;return true}
+    autoGrade(r);i>=0?D.hasil[i]=r:D.hasil.push(r);n++;return true};
+  const tryDec=c=>{try{return b64d(c)}catch{return null}};
+  /* kode panjang sering dipotong baris/spasi oleh email: sambung potongan berurutan sampai terbaca */
+  let buf='';String(text).split(/[\s"',;<>]+/).filter(Boolean).forEach(t=>{
+    let r=t.length>=40?tryDec(t):null;if(r&&one(r)){buf='';return}
+    if(!/^[A-Za-z0-9+\/=]+$/.test(t)||(t.length<8&&!buf))return;
+    buf+=t;r=tryDec(buf);if(r&&one(r)){buf='';return}
+    if(buf.length>60000){bad++;buf=''}});
+  if(buf.length>=40)bad++;
+  saveD();
+  const parts=[`${n} hasil diimpor`];
+  if(old)parts.push(`${old} dilewati (sudah ada yang sama/lebih baru)`);
+  if(reg)parts.push(`${reg} ditolak (NIM/nama/reguler tidak ada di Peserta Terdaftar)`);
+  if(noEx)parts.push(`${noEx} ditolak: ujian ID ${[...exIds].join(', ')} tidak ada di portal ini`);
+  if(bad)parts.push(`${bad} kode rusak/terpotong (salin ulang utuh atau pakai file .txt)`);
+  toast(parts.join(', '));pgHasil()}
 function impFiles(inp){[...inp.files].forEach(f=>{const rd=new FileReader();rd.onload=()=>{let t=rd.result;try{const j=JSON.parse(t);if(j&&j.kode_hasil)t=j.kode_hasil}catch{}impCodes(t)};rd.readAsText(f)})}
 function rekapRows(e){const rs=D.hasil.filter(r=>r.examId===e.id),g=new Map();rs.forEach(r=>{const k=`${r.kk||'Tanpa kode'}|${r.kelas||''}`;g.set(k,[...(g.get(k)||[]),r])});
   const baris=(nm,rg,l)=>{const t=ringkasHasil(l),sel=l.filter(r=>!pending(r)).map(persenOf);return [nm,rg,t.n,t.sel,t.avg,sel.length?Math.max(...sel):'',sel.length?Math.min(...sel):'',t.k,t.bk,t.sel?Math.round(t.k/t.sel*1000)/10:'']};
