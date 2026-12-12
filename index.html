@@ -568,9 +568,13 @@ function trialStart(){
   const e=allExams().find(x=>x.id===$('#t-ex').value);if(!e)return;
   const nama=$('#t-nama').value.trim().replace(/\s+/g,' ')||'Peserta Trial',nim='TRIAL-'+(($('#t-nim').value.trim()||'001').replace(/[^A-Za-z0-9]/g,'').slice(0,20)||'001'),kk=normKK($('#t-kk').value)||'TRIAL',kl=$('#t-kl').value;
   if(blockedByOtherTab())return;
-  if(!confirm('MODE TRIAL: hasil tidak dikirim dan tidak dihitung. Selama ujian, pindah tab/layar tetap dicatat sebagai pelanggaran (toleransi '+e.toleransi+'x). Mulai trial?'))return;
+  if(!confirm('MODE TRIAL: hanya 5 soal acak (maks 15 menit), hasil tidak dikirim dan tidak dihitung. Selama ujian, pindah tab/layar tetap dicatat sebagai pelanggaran (toleransi '+e.toleransi+'x). Mulai trial?'))return;
   let ids=e.soal.map(q=>q.id);if(e.acak){let sd=h53(nim+e.id).split('').reduce((a,c)=>a+c.charCodeAt(0),1);for(let i=ids.length-1;i>0;i--){sd=(sd*9301+49297)%233280;const j=Math.floor(sd/233280*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}}
-  const t=Date.now();LS.set('cbt_run',{trial:true,ke:1,kk,examId:e.id,nim,nama,email:'',kelas:KELAS[kl]||'Reguler A',mulai:t,deadline:t+e.durasi*60000,order:ids,jawaban:{},pelanggaran:[],selesai:null});
+  /* trial: cukup 5 soal acak (4 pilihan ganda + 1 esai jika ada), waktu maks 15 menit */
+  {const byId=id=>e.soal.find(q=>q.id===id),rnd=arr=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
+   const pg=rnd(ids.filter(id=>byId(id).tipe==='pg')),es=rnd(ids.filter(id=>byId(id).tipe!=='pg'));
+   ids=rnd(pg.slice(0,es.length?4:5).concat(es.slice(0,es.length?1:0)));if(ids.length<5)ids=rnd(ids.concat(pg.slice(ids.length,5)).concat(es.slice(1)).slice(0,5))}
+  const t=Date.now();LS.set('cbt_run',{trial:true,ke:1,kk,examId:e.id,nim,nama,email:'',kelas:KELAS[kl]||'Reguler A',mulai:t,deadline:t+Math.min(e.durasi,15)*60000,order:ids,jawaban:{},pelanggaran:[],selesai:null});
   resumeRun(true)}
 async function mhsDaftar(){
   const matkul=$('#m-mk').value,kl=$('#m-kl').value,nim=$('#m-nim').value.trim(),nama=$('#m-nama').value.trim().replace(/\s+/g,' '),email=$('#m-em').value.trim().toLowerCase(),kk=normKK($('#m-kk').value);
