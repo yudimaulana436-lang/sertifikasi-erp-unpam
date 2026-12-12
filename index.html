@@ -368,17 +368,21 @@ function detail(r){if(!r)return;const e=exOf(r),s=sertOf(r);
   ${e.soal.map((q,i)=>{const a=r.jawaban[q.id];return `<div class="q"><div class="flex"><b>${i+1}.</b><span class="tag">${TIPE[q.tipe]}</span><span class="mute">maks ${q.poin}</span></div>
    ${q.kasus?`<div class="pre" style="margin:8px 0">${esc(q.kasus)}</div>`:''}<div style="white-space:pre-wrap;margin:6px 0">${esc(q.teks)}</div>
    ${q.tipe==='pg'?`<div>Jawaban: <b>${a!==undefined&&a!==''?'ABCDE'[a]+'. '+esc(q.opsi[a]):'(kosong)'}</b> · Kunci: <b>${'ABCDE'[q.kunci]}</b> · ${+a===q.kunci&&a!==''?'<span class="tag ok">benar</span>':'<span class="tag bad">salah</span>'}</div>`
-   :`<div class="pre">${esc(a||'(kosong)')}</div>${q.rubrik?`<div class="mute" style="margin-top:6px">Rubrik: ${esc(q.rubrik)}</div>`:''}<div class="flex" style="margin-top:8px"><label style="margin:0">Skor (0–${q.poin})</label><input type="number" step="0.5" min="0" max="${q.poin}" style="max-width:110px" value="${(r.skor||{})[q.id]??''}" data-q="${q.id}" data-max="${q.poin}" oninput="skorDirty()">${r.auto&&r.auto[q.id]?'<span class="tag">otomatis</span>':''}</div>`}</div>`}).join('')}
-  <div class="flex" style="position:sticky;bottom:0;background:var(--card,#fff);padding:10px 0;border-top:1px solid #ddd;margin-top:10px"><button class="ok" onclick="simpanSkor('${r.nim}')">💾 Simpan nilai</button><span id="sk-st" class="mute">Isi skor esai, lalu klik Simpan nilai.</span></div></div>`}
+   :`<div class="pre">${esc(a||'(kosong)')}</div>${q.rubrik?`<div class="mute" style="margin-top:6px">Rubrik: ${esc(q.rubrik)}</div>`:''}<div class="flex" style="margin-top:8px"><label style="margin:0">Skor (0–${q.poin})</label><input type="number" step="0.5" min="0" max="${q.poin}" style="max-width:110px" value="${(r.skor||{})[q.id]??''}" data-q="${q.id}" data-max="${q.poin}" data-a="${String(a||'').trim()?1:0}" data-no="${i+1}" oninput="skorDirty()">${r.auto&&r.auto[q.id]?'<span class="tag">otomatis</span>':''}</div>`}</div>`}).join('')}
+  <div class="flex" style="position:sticky;bottom:0;background:var(--card,#fff);padding:10px 0;border-top:1px solid #ddd;margin-top:10px"><button class="ok" onclick="simpanSkor('${r.nim}')">💾 Simpan nilai esai</button><button class="g" onclick="simpanSkor('${r.nim}','nol')" title="Esai yang dijawab tetapi skornya masih kosong dihitung 0, sehingga status tidak lagi menunggu">💾 Simpan (skor kosong = 0)</button><button class="g" onclick="simpanSkor('${r.nim}','rilis')">📢 Simpan &amp; rilis hasil</button><span id="sk-st" class="mute">${(()=>{const k=belumSkor(r);return k.length?'⚠ Esai belum diberi skor: no. '+k.join(', '):'Isi skor esai, lalu klik Simpan nilai esai.'})()}</span></div></div>`}
+function belumSkor(r){const e=exOf(r);return e.soal.map((q,i)=>({q,i})).filter(x=>x.q.tipe!=='pg'&&String(r.jawaban[x.q.id]||'').trim()&&(r.skor||{})[x.q.id]==null).map(x=>x.i+1)}
 function skorDirty(){const t=$('#sk-st');if(t){t.textContent='⚠ Ada perubahan yang belum disimpan';t.style.color='#b45309'}}
-function simpanSkor(nim){const r=D.hasil.find(x=>x.nim===nim&&x.examId===hasilEx);if(!r)return;r.skor=r.skor||{};let ubah=0,lebih=0;
+function simpanSkor(nim,mode){const r=D.hasil.find(x=>x.nim===nim&&x.examId===hasilEx);if(!r)return;r.skor=r.skor||{};let ubah=0,lebih=0,nol=0;
   document.querySelectorAll('#hd input[data-q]').forEach(i=>{const q=i.dataset.q,max=+i.dataset.max,raw=i.value.trim();
-    if(raw===''){if(r.skor[q]!=null){delete r.skor[q];if(r.auto)delete r.auto[q];ubah++}return}
+    if(raw===''){if(mode==='nol'&&i.dataset.a==='1'){r.skor[q]=0;if(r.auto)delete r.auto[q];nol++;ubah++;return}
+      if(r.skor[q]!=null){delete r.skor[q];if(r.auto)delete r.auto[q];ubah++}return}
     let v=+raw;if(isNaN(v))v=0;if(v>max){v=max;lebih++}if(v<0)v=0;i.value=v;
     if(r.skor[q]!==v){r.skor[q]=v;if(r.auto)delete r.auto[q];ubah++}});
   saveD();const y=window.scrollY;pgHasil();window.scrollTo(0,y);
-  const e=exOf(r);toast(`Nilai tersimpan${ubah?` (${ubah} skor diubah)`:' (tidak ada perubahan)'}${lebih?`, ${lebih} skor dibatasi ke nilai maksimal`:''}: ${nilaiOf(r)} / ${maxPoin(e)} · ${persenOf(r)}%`);
-  const t=$('#sk-st');if(t){t.textContent='✓ Tersimpan '+new Date().toLocaleTimeString('id-ID');t.style.color='#15803d'}}
+  const e=exOf(r),sisa=belumSkor(r),st=sertOf(r);
+  toast(`Nilai tersimpan${ubah?` (${ubah} skor diubah${nol?`, ${nol} esai kosong dihitung 0`:''})`:' (tidak ada perubahan)'}${lebih?`, ${lebih} skor dibatasi ke nilai maksimal`:''}: ${nilaiOf(r)} / ${maxPoin(e)} · ${persenOf(r)}% · ${st.label}`);
+  const t=$('#sk-st');if(t){t.textContent=sisa.length?'⚠ Tersimpan, tetapi esai no. '+sisa.join(', ')+' belum diberi skor (isi, atau pakai "Simpan (skor kosong = 0)")':'✓ Tersimpan '+new Date().toLocaleTimeString('id-ID')+' · '+st.label;t.style.color=sisa.length?'#b45309':'#15803d'}
+  if(mode==='rilis'){if(sisa.length)return toast('Rilis ditunda: masih ada esai belum diberi skor (no. '+sisa.join(', ')+')');dlHasilData()}}
 /* ---- penilaian esai otomatis dari kata kunci (kunci hanya ada di portal dosen) ---- */
 const normTxt=t=>' '+String(t||'').toLowerCase().replace(/[^a-z0-9%]+/g,' ').trim()+' ';
 function kataGroups(k){return String(k||'').split(/[;\n]+/).map(g=>g.split('|').map(x=>normTxt(x).trim()).filter(Boolean)).filter(g=>g.length)}
