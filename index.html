@@ -233,7 +233,7 @@ function pgEdit(){const e=getEx();if(!e)return nav('exams');
   <div class="row"><div><label>Mata kuliah / pelatihan (harus sama dengan data Peserta)</label><input id="e-mk" value="${esc(e.matkul)}" placeholder="mis. ERP Dasar"></div>
   <div><label>Nilai minimal kompetensi (%)</label><input id="e-ps" type="number" min="1" max="100" value="${e.passing}"></div>
   <div><label>Nama instansi (untuk sertifikat)</label><input id="e-in" value="${esc(e.instansi)}" placeholder="mis. Universitas Contoh"></div></div>
-  <label><input type="checkbox" id="e-erp" style="width:auto" ${e.erp?'checked':''}> Ujian pelatihan <b>ERP</b>: peserta yang belum mencapai nilai minimal tetap mendapat <b>Sertifikat Peserta Pelatihan</b>. (Jika tidak dicentang: nilai di bawah minimal hanya dikumpulkan sebagai nilai, tanpa sertifikat.)</label>
+  <label><input type="checkbox" id="e-erp" style="width:auto" ${e.erp?'checked':''}> Ujian pelatihan <b>ERP</b> (hanya label). Peserta yang belum kompeten <b>selalu</b> mendapat <b>Sertifikat Peserta Pelatihan</b>, baik dicentang maupun tidak.</label>
   <label>Email tujuan hasil ujian (email dosen)</label><input id="e-em" type="email" value="${esc(e.emailTujuan)}">
   <label><input type="checkbox" id="e-ac" style="width:auto" ${e.acak?'checked':''}> Acak urutan soal tiap mahasiswa</label>
   <p><button onclick="saveEx()">Simpan Pengaturan</button></p></div>
@@ -340,7 +340,7 @@ const persenOf=r=>matScores(r).akhir;
 function pending(r){const e=exOf(r);return !!e&&e.soal.some(q=>q.tipe!=='pg'&&(r.jawaban[q.id]||'').trim()&&(r.skor||{})[q.id]==null)}
 /* ATURAN: nilai >= minimal -> Sertifikat Kompetensi Dasar; di bawah minimal -> hanya ujian ERP yang dapat Sertifikat Peserta Pelatihan; selainnya hanya pengumpulan nilai */
 function sertOf(r){const e=exOf(r);if(!e)return{k:'none',label:'-'};if(pending(r))return{k:'tunggu',label:'Menunggu penilaian esai'};
-  if(persenOf(r)>=e.passing&&matScores(r).nilai.every(n=>n===null||n>=e.passing))return{k:'kompetensi',label:'Sertifikat Kompetensi Dasar'};if(e.erp)return{k:'peserta',label:'Sertifikat Peserta Pelatihan'};return{k:'none',label:'Pengumpulan nilai saja (tanpa sertifikat)'}}
+  if(persenOf(r)>=e.passing&&matScores(r).nilai.every(n=>n===null||n>=e.passing))return{k:'kompetensi',label:'Sertifikat Kompetensi Dasar'};return{k:'peserta',label:'Sertifikat Peserta Pelatihan'}}
 function pgHasil(){
   if(!hasilEx||!D.exams.find(e=>e.id===hasilEx))hasilEx=(D.exams[0]||{}).id||'';
   const rs=D.hasil.filter(r=>r.examId===hasilEx).sort(urutKelas),ex=D.exams.find(e=>e.id===hasilEx);
@@ -352,7 +352,7 @@ function pgHasil(){
   <button onclick="autoGradeAll()" ${rs.length?'':'disabled'}>⚡ Nilai esai otomatis</button><button class="g" onclick="xlsHasil(false)" ${rs.length?'':'disabled'}>⬇ Excel (ujian ini)</button><button class="g" onclick="xlsHasil(true)" ${D.hasil.length?'':'disabled'}>⬇ Excel (semua mata kuliah)</button>
   <button class="g" onclick="dlHasilData()">📢 Rilis sertifikat (hasil-data.js)</button><button class="g" onclick="mailAll()">✉ Email info ke yang lulus</button><button class="ok" onclick="printAllCerts()" ${nCert?'':'disabled'}>🖨 Cetak semua sertifikat (${nCert})</button></div>
   ${(()=>{const t=ringkasHasil(rs);return t.n?`<div class="card"><b>Ringkasan ujian ini:</b> ${t.n} hasil masuk · rata-rata nilai <b>${t.avg}%</b> · Kompeten (K) <b>${t.k}</b> · Belum kompeten (BK) <b>${t.bk}</b>${t.tunggu?` · menunggu penilaian esai ${t.tunggu}`:''}</div>`:''})()}
-  ${ex?`<p class="mute">Aturan: nilai ≥ ${ex.passing}% → Sertifikat Kompetensi Dasar · di bawah itu → ${ex.erp?'Sertifikat Peserta Pelatihan (ujian ERP)':'hanya pengumpulan nilai, tanpa sertifikat'}.</p>`:''}
+  ${ex?`<p class="mute">Aturan: nilai ≥ ${ex.passing}% → Sertifikat Kompetensi Dasar · di bawah itu → Sertifikat Peserta Pelatihan (daftar nilai memakai huruf A/B/C/D).</p>`:''}
   <div class="card"><table><tr><th>NIM</th><th>Nama</th><th>Reguler</th><th>Kode Kelas</th><th>Status</th><th>Pelanggaran</th><th>Skor</th><th>Nilai</th><th>Hasil</th><th></th></tr>
   ${rs.map(r=>{const s=sertOf(r);return `<tr><td>${esc(r.nim)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas||'-')}</td><td>${esc(r.kk||'-')}</td><td><span class="tag ${r.status==='dihentikan'?'bad':r.status==='waktu_habis'?'warn':'ok'}">${esc(r.status)}</span></td>
    <td style="${r.pelanggaran.length?'color:var(--bad);font-weight:700':'color:var(--mute)'}">${r.pelanggaran.length}</td><td>${nilaiOf(r)} / ${maxPoin(ex)}</td><td><b>${persenOf(r)}%</b></td>
