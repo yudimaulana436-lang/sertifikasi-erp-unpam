@@ -412,7 +412,7 @@ function impCodes(text){let n=0,bad=0,reg=0,noEx=0,old=0;const exIds=new Set();
     autoGrade(r);i>=0?D.hasil[i]=r:D.hasil.push(r);n++;return true};
   const tryDec=c=>{try{return b64d(c)}catch{return null}};
   /* kode panjang sering dipotong baris/spasi oleh email: sambung potongan berurutan sampai terbaca */
-  let buf='';String(text).split(/[\s"',;<>]+/).filter(Boolean).forEach(t=>{
+  let buf='';String(text).split(/[^A-Za-z0-9+\/=]+/).filter(Boolean).forEach(t=>{
     let r=t.length>=40?tryDec(t):null;if(r&&one(r)){buf='';return}
     if(!/^[A-Za-z0-9+\/=]+$/.test(t)||(t.length<8&&!buf))return;
     buf+=t;r=tryDec(buf);if(r&&one(r)){buf='';return}
